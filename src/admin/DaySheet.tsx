@@ -437,7 +437,6 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
           <span className="v6-t">{timeC}</span>
           <span className="v6-t">{plain ? endC : null}</span>
           <span className="ds-cells v6-cells" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{main.map((s) => <Chip key={s.id} s={s} at={start} />)}{[...Array(Math.max(0, count - people.length))].map((_, i) => <Slot key={i} e={e} code={code} start={start} />)}</span>
-          {count > people.length && <span className="v6-short">{count - people.length} short</span>}
           <button className="v6-x" disabled={busy} onClick={() => (lead ? setLeads(e, 0) : extra ? setExtras(e, 0) : setCount(e, idx!, 0))} title="Remove this row">×</button>
         </div>
         {subT.map((t) => <div key={t} className="v6-row v6-sub">
