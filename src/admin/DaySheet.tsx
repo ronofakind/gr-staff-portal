@@ -513,8 +513,8 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
   const askPanel = askQ && <div className="ph-askq"><b>Ask {askQ.ids.length === 1 ? byId[askQ.ids[0]]?.full_name : `${askQ.ids.length} people`} for {dLabel(date, { weekday: 'short', month: 'short', day: 'numeric' })}?</b>
         {soon ? <><label><small>Event</small><select value={askQ.ev} onChange={(ev) => { const e = evs.find((x) => x.id === ev.target.value); const l = e ? evLines(e).find((x) => x.open > 0) ?? evLines(e)[0] : null; setAskQ({ ...askQ, ev: ev.target.value, t: l?.start ?? '' }); }}>{shown.map((e) => <option key={e.id} value={e.id}>{e.title || e.venues?.name}</option>)}</select></label>
           <label><small>Time</small><select value={askQ.t} onChange={(ev) => setAskQ({ ...askQ, t: ev.target.value })}>{!Q15.includes(askQ.t) && <option value={askQ.t}>{askQ.t ? ap(askQ.t) : '—'}</option>}{Q15.map((q) => <option key={q} value={q}>{ap(q)}</option>)}</select></label>
-          <small className="muted">They see: {(() => { const e = evs.find((x) => x.id === askQ.ev); return `${e?.venues?.name ?? e?.title ?? ''}${askQ.t ? ` · ${ap(askQ.t)}` : ''}`; })()}</small></>
-          : <small className="muted">They’re asked for the day. It’s more than 3 days away.</small>}
+          </>
+          : null}
         <span className="row" style={{ gap: 6 }}><button className="abtn dark" disabled={busy} onClick={() => sendAsk(askQ.ids, askQ.ev, askQ.t)}>Send the ask</button><button className="abtn" onClick={() => setAskQ(null)}>Cancel</button></span></div>;
   const freeSheet = freeOpen && createPortal(<div className="ph-back" onClick={() => { setFreeOpen(false); setBookFor(null); setAskQ(null); }}>
     <div className="ph-sheet" onClick={(ev) => ev.stopPropagation()}>
@@ -717,10 +717,9 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
         {v6 && narrow ? null : freeFold ? <aside className="ds-free fold" onClick={() => setFreeFold(false)} title="Show Free this day (you can still drop a name here = back to Free)" onDragOver={(ev) => ev.preventDefault()} onDrop={() => { const d = dragR.current; setDrag(null); if (d && 'id' in d) remove(d); }}>
           <span>‹</span><b>Free · {nYes}</b></aside> : <aside className="ds-free" onDragOver={(ev) => ev.preventDefault()} onDrop={() => { const d = dragR.current; setDrag(null); if (d && 'id' in d) remove(d); }}>
           <span className="row" style={{ alignItems: 'baseline' }}><b className="serif grow">Free this day · {nYes}</b><button className="ds-dett" onClick={() => setFreeFold(true)} title="Fold to make room">Hide ›</button></span>
-          <small className="muted">said yes, not placed · best first · drag onto a slot, or tap a slot · drop a name here = back to free</small>
           {v6 && dept === 'both' && <span className="seg3"><button className={fdept === 'floor' ? 'on' : ''} onClick={() => setFdept('floor')}>Floor</button><button className={fdept === 'bar' ? 'on' : ''} onClick={() => setFdept('bar')}>Bar</button></span>}
           <span className="seg3"><button className={tab === 'yes' ? 'on' : ''} onClick={() => setTab('yes')}>Yes {nYes}</button><button className={tab === 'maybe' ? 'on' : ''} onClick={() => setTab('maybe')}>Maybe {nMaybe}</button></span>
-          {!free.length && <span className="muted sm">{tab === 'yes' ? 'Nobody left. Ask more from Bookings → Ask more people.' : 'No maybes.'}</span>}
+          {!free.length && <span className="muted sm">{tab === 'yes' ? 'Nobody left.' : 'No maybes.'}</span>}
           {free.map((a) => <div key={a.staff_id} data-sid={a.staff_id} className={'ds-fp' + (hl === a.staff_id ? ' hl' : '')} draggable onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', a.staff_id); ev.dataTransfer.effectAllowed = 'move'; setDrag({ staff_id: a.staff_id }); }} onDragEnd={() => setDrag(null)}>
             <i className={'ds-t ' + (tier(a.staff_id) ?? '')} /><b className="grow">{byId[a.staff_id]?.full_name ?? '…'}{ctx?.cars.has(a.staff_id) ? ' 🚗' : ''}{ctx && isNewStaff(ctx, a.staff_id) ? <small className="ds-new">NEW</small> : null}</b>{(wn[a.staff_id] ?? 0) >= 3 && <small className="ds-flag" title={`Already ${wn[a.staff_id]} shifts this week`}>⚑{wn[a.staff_id]}</small>}<small className="muted">{a.from_time ? `from ${ap(a.from_time)}` : 'any time'}</small></div>)}
           {(() => { const open = shown.reduce((n, e) => { const L = lays[e.id]; return n + Math.max(0, L.client + L.extras.count - sh.filter((s) => s.event_id === e.id).length); }, 0);
@@ -765,7 +764,6 @@ function PickSheet({ date, e, code, start, staff, av, onDay, off, sortP, tier, o
   return (
     <div className="ds-pick-wrap" onClick={onClose}><div className="ds-pick" onClick={(ev) => ev.stopPropagation()}>
       <div className="row" style={{ gap: 8 }}><b className="grow">{e.venues?.name ?? e.title} · {plural(code, 2)} {ap(start)}</b><button className="lnk muted" onClick={onClose}>✕</button></div>
-      <small className="muted">{dLabel(date, { weekday: 'short', month: 'short', day: 'numeric' })} · placed, not sent: they see nothing until you confirm</small>
       <input autoFocus placeholder="🔍 Search a name…" value={q} onChange={(ev) => setQ(ev.target.value)} />
       <small className="kick">FREE · SAID YES</small>
       {!yes.filter((a) => match(a.staff_id)).length && <span className="muted sm">Nobody free{ql ? ' with that name' : ''}.</span>}
@@ -774,8 +772,8 @@ function PickSheet({ date, e, code, start, staff, av, onDay, off, sortP, tier, o
       {maybe.filter((a) => match(a.staff_id)).length > 0 && <><small className="kick">MAYBE</small>{maybe.filter((a) => match(a.staff_id)).map((a) => <button key={a.staff_id} className="ds-pp" onClick={() => onPick(a.staff_id)}>
         <i className={'ds-t ' + (tier(a.staff_id) ?? '')} /><b className="grow">{nm(a.staff_id)}</b><small className="gold">maybe</small></button>)}</>}
       {others.length > 0 && <><small className="kick">OTHERS · NOT ASKED FOR THIS DAY</small>{others.map((s) => <button key={s.id} className="ds-pp" onClick={() => onPick(s.id)}>
-        <i className={'ds-t ' + (s.staff_private?.tier ?? '')} /><b className="grow">{s.full_name}</b><small className="gold">not asked · placing = you’ll ask them</small></button>)}</>}
-      <button className="abtn sm dark" onClick={onAskSpot} title="Ask free people or people on other events · first yes gets it">Ask people for this spot ›</button>
+        <i className={'ds-t ' + (s.staff_private?.tier ?? '')} /><b className="grow">{s.full_name}</b><small className="gold">not asked</small></button>)}</>}
+      <button className="abtn sm dark" onClick={onAskSpot} >Ask people for this spot ›</button>
       <button className="lnk sm" onClick={onAsk}>Ask more people for this day ›</button>
     </div></div>);
 }
@@ -824,9 +822,8 @@ function PersonCard({ s, e, date, evs, lays, byId, av, onDay, off, sortP, tier, 
         {!swaps.length && <span className="muted sm">Nobody free{ql ? ' with that name' : ''}.</span>}
         {swaps.map((x) => <button key={x.staff_id} className="ds-pp" disabled={busy} onClick={() => { onSwap(x.staff_id); onClose(); }}>
           <i className={'ds-t ' + (tier(x.staff_id) ?? '')} /><b className="grow">{byId[x.staff_id]?.full_name ?? '…'}</b><small className={fitT(x) ? 'muted' : 'gold'}>{x.from_time ? `from ${ap(x.from_time)}${fitT(x) ? '' : ' · after the start'}` : 'any time'}</small><span className="ds-putin">Put in</span></button>)}
-        <small className="muted">{p?.full_name?.split(' ')[0] ?? 'They'} go{p ? 'es' : ''} back to Free.</small>
       </> : <>
-        {!s.pool_hold && <small className="pc-sent">Already sent · after Save, a change goes out as “Your shift changed”</small>}
+        {!s.pool_hold && <small className="pc-sent">Already sent</small>}
         {can && <label className="pc-f">MOVE TO<select style={gold(moving)} disabled={busy} value={mv} onChange={(ev) => setMv(ev.target.value)}>
           {!hereV && <option value="">—</option>}{slots.map((x) => <option key={x.v} value={x.v}>{x.label}{x.here ? ' · here' : ''}</option>)}<option value="custom">+ Custom time…</option></select></label>}
         {can && mv === 'custom' && <div className="pc-row">
@@ -899,7 +896,6 @@ function Details({ e, open, onToggle, venues, clients, types, busy, onEv, onVenu
         <UniPick women label="UNIFORM · WOMEN" value={wVal} onChange={(v) => onEv({ [wKey]: v || null }, `women's uniform → ${uL(v) ?? (v.startsWith('custom:') ? v.slice(7) : v === 'none' ? 'No uniform' : '—')}`)} />
         <label className="wide2">NOTES FOR STAFF<input value={nt} disabled={busy} placeholder="e.g. enter by the side door · parking at the back" onChange={(ev) => setNt(ev.target.value)} onBlur={() => { if (nt.trim() !== (e.notes ?? '')) onEv({ notes: nt.trim() || null }, 'notes for staff'); }} /></label>
       </div>
-      <small className="muted">Saves as you go, like the event form · ↶ Undo · staff see it in the app (no message) · on-site contact = the MD</small>
     </div>);
 }
 
@@ -923,7 +919,7 @@ function DetailsV6({ e, pv, open, onToggle, venues, clients, types, busy, onEv, 
   const tabB = (k: 'staff' | 'md' | 'bill', l: string, has: boolean) => <button className={nt === k ? 'on' : ''} onClick={() => { saveNote(); setNt(k); }}>{l}{has ? ' ·' : ''}</button>;
   return (
     <div className="ds-det v6det">
-      <div className="row" style={{ alignItems: 'center' }}><b>EVENT DETAILS</b><small className="muted" style={{ marginLeft: 10 }}>saves as you go · staff see the title, place, times, uniform, staff notes, folder</small><span className="grow" /><button className="ds-dett" onClick={onToggle}>Hide ▴</button></div>
+      <div className="row" style={{ alignItems: 'center' }}><b>EVENT DETAILS</b><span className="grow" /><button className="ds-dett" onClick={onToggle}>Hide ▴</button></div>
       <small className="v6g">1 · WHAT &amp; WHO</small>
       <div className="ds-detg">
         <label>EVENT NAME<input value={ti} disabled={busy} onChange={(ev) => setTi(ev.target.value)} onBlur={() => { if (ti.trim() && ti.trim() !== (e.title ?? '')) onEv({ title: ti.trim() }, `name → ${ti.trim()}`); else setTi(e.title ?? ''); }} /></label>
