@@ -399,7 +399,7 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
           : s.locked ? <small className="ds-lk" title="Locked">locked</small> : null}{own ? <small className="ds-own" title={`Starts at ${ap(own)} (line ${ap(at)})`}>{ap(own)}</small> : late ? <small className="gold"> from {ap(a!.from_time)}</small> : null}
       {!LEAD.includes(s.position_code ?? '') && <button className="ds-x" disabled={busy} onClick={(ev) => { ev.stopPropagation(); remove(s); }} aria-label={`Back to free: ${nm}`}>×</button>}</span>; };
   const Slot = ({ e, code, start }: { e: Ev; code: string; start: string | null }) =>
-    <button className={'ds-slot' + (v6 ? ' v6' : '')} onClick={() => (narrow && v6 ? setPhAdd({ e, code, start }) : setPick({ e, code, start }))} onDragOver={(ev) => ev.preventDefault()} onDrop={() => dropOn(e, code, start)}>{narrow && v6 ? <><i className="ph-od" />Open spot</> : v6 ? 'open' : '+ add'}</button>;
+    <button className={'ds-slot' + (v6 ? ' v6' : '')} onClick={() => (narrow && v6 ? setPhAdd({ e, code, start }) : setPick({ e, code, start }))} onDragOver={(ev) => ev.preventDefault()} onDrop={() => dropOn(e, code, start)}>{narrow && v6 ? <><i className="ph-od" />Open spot</> : v6 ? 'Open' : '+ add'}</button>;
   const Step = ({ n, on }: { n: number; on: (n: number) => void }) => <span className="ds-step"><button disabled={busy} onClick={() => on(n - 1)} aria-label="One less">−</button><b>{n}</b><button disabled={busy} onClick={() => on(n + 1)} aria-label="One more">+</button></span>;
   const TimePop = ({ e, k, start, title, onSet, people }: { e: Ev; k: string; start: string | null; title: string; onSet: (t: string) => void; people?: Sh[] }) => (
     ed?.eid === e.id && ed.key === k ? portalIf(narrow, <span className={'ds-tpop' + (narrow ? ' ph' : '')} onClick={(ev) => ev.stopPropagation()}><b>{title}</b>
@@ -431,12 +431,13 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
       const ownT = (x: Sh) => (start && x.planned_start && hm(x.planned_start) !== start ? hm(x.planned_start) : null);
       const main = people.filter((x) => !ownT(x)); const subT = [...new Set(people.map(ownT).filter(Boolean) as string[])].sort();
       return (<>
-        <div className={'v6-row' + (extra ? ' ex' : '') + (lead ? ' lead' : '') + (subT.length ? ' hassub' : '')} onDragOver={(ev) => ev.preventDefault()} onDrop={() => dropOn(e, code, start)}>
+        <div className={'v6-row' + (extra ? ' ex' : '') + (lead ? ' lead' : '') + (subT.length ? ' hassub' : '') + (count > people.length ? ' short' : '')} onDragOver={(ev) => ev.preventDefault()} onDrop={() => dropOn(e, code, start)}>
           <select className="v6-n" value={count} disabled={busy} onChange={(ev) => setN(Number(ev.target.value))}>{[...Array(51)].map((_, i) => <option key={i} value={i}>{i}</option>)}</select>
           <span className="v6-role">{roleC}</span>
           <span className="v6-t">{timeC}</span>
           <span className="v6-t">{plain ? endC : null}</span>
           <span className="ds-cells v6-cells" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{main.map((s) => <Chip key={s.id} s={s} at={start} />)}{[...Array(Math.max(0, count - people.length))].map((_, i) => <Slot key={i} e={e} code={code} start={start} />)}</span>
+          {count > people.length && <span className="v6-short">{count - people.length} short</span>}
           <button className="v6-x" disabled={busy} onClick={() => (lead ? setLeads(e, 0) : extra ? setExtras(e, 0) : setCount(e, idx!, 0))} title="Remove this row">×</button>
         </div>
         {subT.map((t) => <div key={t} className="v6-row v6-sub">
@@ -666,12 +667,12 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
             const folded = narrow && (phOpen ?? autoOpen) !== e.id;
             if (folded) { const st = (e.staffing ?? []).map((l) => l.start).concat(e.start_time ? [e.start_time.slice(0, 5)] : []).filter(Boolean).sort()[0];
               return <button key={e.id} className={'ds-card ds-fold' + (isBar(e) ? ' ds-barev' : '')} onClick={() => setPhOpen(e.id)}>
-                <span className="ds-ch"><span className="ds-car">▸</span><span className="serif ds-title">{e.title || e.venues?.name || 'New event'}</span><span className={'ds-dept ' + (isBar(e) ? 'bar' : 'floor')}>{isBar(e) ? 'BAR' : 'FLOOR'}</span><span className={'ds-open' + (need > have ? '' : ' ok')}>{need > have ? `${need - have} open` : need ? 'All filled' : 'No lines yet'}</span></span>
+                <span className="ds-ch"><span className="ds-car">▸</span><span className="serif ds-title">{e.title || e.venues?.name || 'New event'}</span><span className={'ds-dept ' + (isBar(e) ? 'bar' : 'floor')}>{isBar(e) ? 'BAR' : 'FLOOR'}</span><span className={'ds-open' + (need > have ? '' : ' ok')}>{need > have ? `${need - have} short` : need ? 'All filled' : 'No lines yet'}</span></span>
                 <span className="ds-fsub">{st ? ap(st) : 'TBC'} <b className={have >= need ? 'okc' : 'accent'}>{have}/{need}</b></span><span className="ph-chev">›</span></button>; }
             return (
               <section key={e.id} className={'ds-card' + (isBar(e) ? ' ds-barev' : '')}>
                 <div className="ds-ch" onClick={narrow ? (ev) => { if ((ev.target as HTMLElement).closest('a,button,select,input')) return; setPhOpen('__none'); } : undefined}>{narrow && <span className="ds-car">▾</span>}<span className="serif ds-title">{e.title || e.venues?.name || 'New event'}</span><span className={'ds-dept ' + (isBar(e) ? 'bar' : 'floor')}>{isBar(e) ? 'BAR' : 'FLOOR'}</span>{isFar(e) && <span className="ds-far" title="Far venue: Fill puts drivers first, with the people they're linked to">far</span>}
-                  {(e as unknown as { staff_estimate?: boolean }).staff_estimate && <span className="tag est-tag ds-est">ESTIMATE</span>}<span className={'ds-open' + (need > have ? '' : ' ok') + ((e as unknown as { staff_estimate?: boolean }).staff_estimate ? ' est' : '')}>{need > have ? `${need - have} open` : need ? 'All filled' : 'No lines yet'}</span>
+                  {(e as unknown as { staff_estimate?: boolean }).staff_estimate && <span className="tag est-tag ds-est">ESTIMATE</span>}<span className={'ds-open' + (need > have ? '' : ' ok') + ((e as unknown as { staff_estimate?: boolean }).staff_estimate ? ' est' : '')}>{need > have ? `${need - have} short` : need ? 'All filled' : 'No lines yet'}</span>
                   <span className="grow" />
                   {need > have && <button className="lnk sm" disabled={busy || !ctx} onClick={() => fillDay(e)} title="Fill this event only">Fill</button>}
                   {sh.some((x) => x.event_id === e.id && x.pool_hold && !x.locked && !LEAD.includes(x.position_code ?? '')) && <button className="lnk sm muted" disabled={busy} onClick={() => clear(e)}>Clear</button>}
