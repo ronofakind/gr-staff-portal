@@ -10,8 +10,12 @@ import { mtlToday, addDays } from './myDates';
  * Migration 056 gives manages() the same MD / BM clause, so RLS and the manager RPCs agree with the app.
  */
 export const LEAD_CODES = ['MD', 'BM'];
+/** Dec 3 (147) · MD list: staff with md_access manage any event they work, in any position (own event only). */
+let mdList = new Set<string>();
+export const setMdAccess = (id: string, on: boolean) => { mdList = new Set(mdList); if (on) mdList.add(id); else mdList.delete(id); };
+export const hasMdAccess = (id: string) => mdList.has(id);
 export const managesShift = (s: { position_code: string | null; events: { manager_id: string | null; co_manager_ids?: string[] | null } }, meId: string) =>
-  s.events.manager_id === meId || (s.events.co_manager_ids ?? []).includes(meId) || LEAD_CODES.includes(s.position_code ?? '');
+  s.events.manager_id === meId || (s.events.co_manager_ids ?? []).includes(meId) || LEAD_CODES.includes(s.position_code ?? '') || mdList.has(meId);
 
 type P = { punch_in: string | null; punch_out: string | null } | null;
 const one = (p: P | P[]) => (Array.isArray(p) ? p[0] ?? null : p);

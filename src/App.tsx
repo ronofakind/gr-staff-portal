@@ -1,3 +1,4 @@
+import { setMdAccess } from './lib/pastEvents';
 import { loadTheme } from './lib/theme';
 import { ConnectClaude } from './pages/ConnectClaude';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -75,9 +76,9 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const loadMe = (uid: string) => supabase.from('staff').select('id,full_name,nickname,email,phone,language,role,photo_url')
+  const loadMe = (uid: string) => supabase.from('staff').select('id,full_name,nickname,email,phone,language,role,photo_url,md_access')
     .eq('auth_user_id', uid).maybeSingle()
-    .then(({ data }) => { setMe((data as Staff) ?? null); if (data) loadTheme((data as Staff).id, (data as Staff).role === 'admin'); });
+    .then(({ data }) => { if (data) setMdAccess((data as { id: string }).id, !!(data as { md_access?: boolean }).md_access); setMe((data as Staff) ?? null); if (data) loadTheme((data as Staff).id, (data as Staff).role === 'admin'); });
   const sessionUid = session?.user.id ?? (session === null ? null : undefined);
   useEffect(() => {
     if (!session) { setMe(session === null ? null : undefined); return; }

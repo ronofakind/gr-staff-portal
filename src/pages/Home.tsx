@@ -1,3 +1,4 @@
+import { hasMdAccess } from '../lib/pastEvents';
 import { QuarterTime } from '../components/QuarterTime';
 import { SwitchAsks } from '../components/SwitchAsk';
 import { useEffect, useState } from 'react';
@@ -212,7 +213,7 @@ export function Home({ me, base = '', preview = false }: { me: Staff; base?: str
     const h = Math.round((new Date(minus(s.planned_start, s.arrive_before_min)).getTime() - Date.now()) / 3600e3);
     return `${day}${h > 0 && h < 48 ? ` · in ${h} h` : ''}`;
   };
-  const isLead = (s: ShiftRow) => s.position_code === 'MD' || s.position_code === 'BM';
+  const isLead = (s: ShiftRow) => s.position_code === 'MD' || s.position_code === 'BM' || hasMdAccess(me.id);
   const role = (s: ShiftRow) => s.position_code === 'MD' ? 'MD' : s.position_detail ? s.position_detail.replace(/^bar\s*-\s*/i, '') : isBar(s.position_code, null) ? 'Bar' : 'Waiter';
   // push 39 · co-manager (events.co_manager_ids, not the lead): keeps his own position, reads "Waiter · manager"
   const coMgr = (s: ShiftRow) => !isLead(s) && s.events.manager_id !== me.id && (s.events.co_manager_ids ?? []).includes(me.id);
