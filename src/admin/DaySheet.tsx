@@ -371,7 +371,10 @@ export function DaySheet({ v6 = false }: { v6?: boolean } = {}) {
     if (who.some((x) => !x.pool_hold)) setMsg(`${plural(code, 2)}${await tell(who, how)}.`);
     return { label: `role → ${roleName(code)}`, undo: async () => { await supabase.from('events').update({ staffing: b }).eq('id', e.id); for (const x of who) await supabase.from('shifts').update({ position_code: x.position_code, position_detail: x.position_detail ?? null }).eq('id', x.id); } };
   });
-  const addRow = (e: Ev, code: string) => { const L = lays[e.id]; const t = L.lines[L.lines.length - 1]?.start ?? e.start_time?.slice(0, 5) ?? '17:00';
+  const addRow = (e: Ev, code: string) => { const L = lays[e.id]; const last = L.lines[L.lines.length - 1]?.start ?? e.start_time?.slice(0, 5) ?? '17:00';
+    // Dec 3 · a new row gets its own time (30 min after the last one, first free slot) so it never merges into an existing row
+    const used = new Set((e.staffing ?? []).filter((l) => l.code === code).map((l) => l.start));
+    let t = last; for (let i = 0; i < 48 && used.has(t); i++) { const m = (Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + 30) % 1440; t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
     if (code === 'EX') { saveEv(e, { extras: Math.max(1, L.extras.count), extras_start: e.extras_start ?? t }, 'extras'); return; }
     lineSave(e, [...(e.staffing ?? []), { dept: code === 'W' || code === 'BUS' ? 'floor' : 'bar', code, count: 1, start: t }], `+ ${roleName(code)} row`); };
   /** Nov 16 · ＋ New event on this day: empty position lines, details open, name = Venue · Type once picked. */
