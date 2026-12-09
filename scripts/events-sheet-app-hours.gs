@@ -139,7 +139,7 @@ function write_(ss, name, d, rows) {
 
   // 3. Rows. kind: blank | date | title | dept | head | start | person | total
   const out = []; const kinds = []; const sumRows = [];
-  const W = L.cols;
+  const W = L.cols; const multi = multi_(rows);
   const push = (vals, k) => { const v = Array(W).fill(''); vals.forEach((x, i) => { if (x !== undefined) v[i] = x; }); out.push(v); kinds.push(k); };
   const dateVal = new Date(Utilities.formatDate(d, TZ, 'yyyy-MM-dd') + 'T12:00:00');
   push([], 'blank');
@@ -159,11 +159,12 @@ function write_(ss, name, d, rows) {
         v[0] = code; v[1] = r.full_name.toUpperCase();
         v[L.start - 1] = !gone && r.punch_in ? dayFrac(q15(r.punch_in)) : '';
         v[L.end - 1] = !gone && r.punch_out ? dayFrac(q15(r.punch_out)) : '';
-        v[L.worked - 1] = mtg ? meetingF_(row, L) : workedF_(row, L);
+        const ms = multi.has(r); // Dec 9 · 2+ shifts that day: real time, no 4 h minimum
+        v[L.worked - 1] = mtg || ms ? meetingF_(row, L) : workedF_(row, L);
         if (L.travel) v[L.travel - 1] = gone || mtg ? 0 : Number(r.travel_h) || '';
         v[L.total - 1] = totalF_(row, L);
         if (L.gas) v[L.gas - 1] = mtg ? '' : Number(r.gas) || '';
-        v[L.note - 1] = mtg ? 'MEETING' : noteFor_(r);
+        v[L.note - 1] = mtg ? 'MEETING' : noteFor_(r) || (ms ? '2 SHIFTS · NO 4 H MIN' : '');
         push(v, 'person');
       });
       const last = out.length; const t = [];
@@ -251,6 +252,15 @@ function styleTab_(sh, kinds, L) {
 /** Hours worked: 15-min times, 4 h minimum unless the Note says LEFT EARLY. */
 const workedF_ = (row, L) => { const S = col_(L.start) + row, E = col_(L.end) + row, N = col_(L.note) + row;
   return '=IF(OR(' + S + '="",' + E + '=""),"",LET(h,24*MOD(TIMEVALUE(' + E + ')-TIMEVALUE(' + S + '),1),IF(ISNUMBER(SEARCH("LEFT EARLY",' + N + ')),h,MAX(4,h))))'; };
+/** Dec 9 (Ronnie) · the 4 h minimum applies only when someone works ONE shift that day. Two or more shifts the same day
+ *  (e.g. floor → bar switch): every shift is real time, no minimum. Same rule as the app's payroll (chainHours). Returns the set of those rows. */
+function multi_(rows) {
+  const by = {};
+  rows.forEach((r) => { if (kindOf_(r) === 'meeting' || gone_(r) || !r.punch_in || !r.punch_out) return; const k = norm_(r.full_name); (by[k] = by[k] || []).push(r); });
+  const res = new Set();
+  Object.keys(by).forEach((k) => { if (by[k].length > 1) by[k].forEach((r) => res.add(r)); });
+  return res;
+}
 /** Push 38 · meeting rows: real time between start and end, no 4-hour minimum. */
 const meetingF_ = (row, L) => { const S = col_(L.start) + row, E = col_(L.end) + row;
   return '=IF(OR(' + S + '="",' + E + '=""),"",24*MOD(TIMEVALUE(' + E + ')-TIMEVALUE(' + S + '),1))'; };

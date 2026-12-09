@@ -38,7 +38,7 @@ export function Hours() {
   const missing = past.filter((r) => !r.s.attendance && (!r.s.punches?.punch_in || !r.s.punches?.punch_out) && r.e.event_date < today);
   const worked = rows.filter((r) => r.s.punches?.punch_in && r.s.punches?.punch_out);
   const mtgHours = mh.filter((x) => x.ended).reduce((n, x) => n + Number(x.hours), 0);
-  const ch = useMemo(() => chainHours(rows.filter((r) => !r.s.attendance).map((r) => ({ id: r.s.id, staff_id: r.s.staff_id, in: r.s.punches?.punch_in, out: r.s.punches?.punch_out, left: r.s.left_early }))), [rows]); // Nov 15
+  const ch = useMemo(() => chainHours(rows.filter((r) => !r.s.attendance).map((r) => ({ id: r.s.id, staff_id: r.s.staff_id, in: r.s.punches?.punch_in, out: r.s.punches?.punch_out, left: r.s.left_early }))), [rows]); // Dec 9 · no 4 h minimum when 2+ shifts that night
   const hb = (r: Row) => ch.get(r.s.id) ?? hoursBetween(r.s.punches?.punch_in ?? null, r.s.punches?.punch_out ?? null, r.s.left_early);
   const hours = worked.reduce((n, r) => n + hb(r), 0) + mtgHours;
   const flagged = rows.filter((r) => flagsOf(r.s).some((f) => f.flag === 'early' || f.flag === 'late'));

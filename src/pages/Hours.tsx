@@ -64,7 +64,7 @@ export function Hours({ me }: { me: Staff }) {
 
   const done = (r: Row) => !r.attendance && !!r.punches?.punch_in && !!r.punches.punch_out && new Date(r.punches.punch_out).getTime() <= Date.now();
   const travelOf = (r: Row) => (r.events.transport ? (r.events.paid_travel_min ?? 0) / 60 : 0);
-  // Nov 15 · back-to-back shifts the same night (floor → bar switch): one 4 h minimum for the run, same as payroll
+  // Dec 9 · 4 h minimum only for a single shift that night; two or more shifts = real time each, same as payroll
   const ch = useMemo(() => chainHours((rows ?? []).filter((r) => !r.attendance).map((r) => ({ id: r.id, staff_id: me.id, in: r.punches?.punch_in, out: r.punches?.punch_out, left: r.left_early }))), [rows, me.id]);
   const hoursOf = (r: Row) => (ch.get(r.id) ?? paidHours(r.punches!.punch_in!, r.punches!.punch_out!, !!r.left_early)) + travelOf(r);
   const inPer = (p: { start: string; end: string }) => (rows ?? []).filter((r) => r.events.event_date >= p.start && r.events.event_date <= p.end && done(r)).sort((a, b) => b.planned_start.localeCompare(a.planned_start));
@@ -87,9 +87,9 @@ export function Hours({ me }: { me: Staff }) {
     if (q?.status === 'correct') return <span className="hz-tag grey">CHECKED</span>;
     return r.events.hours_submitted_at ? <span className="hz-tag ok">APPROVED</span> : <span className="hz-tag gold">WAITING</span>; };
   const special = (r: Row) => { const w = workedHours(r.punches!.punch_in!, r.punches!.punch_out!);
-    if (travelOf(r)) return `+${fmtH(travelOf(r))} h travel${r.left_early ? ' · left early' : w < 4 ? ' · 4-hour minimum' : ''}`;
+    if (travelOf(r)) return `+${fmtH(travelOf(r))} h travel${r.left_early ? ' · left early' : w < 4 && (ch.get(r.id) ?? 4) >= 4 ? ' · 4-hour minimum' : ''}`;
     if (r.left_early) return 'Left early · real hours';
-    if (w < 4) return `4-hour minimum (worked ${fmtH(w)} h)`;
+    if (w < 4 && (ch.get(r.id) ?? 4) >= 4) return `4-hour minimum (worked ${fmtH(w)} h)`;
     if (!r.events.hours_submitted_at) return 'Manager hasn’t submitted yet';
     return ''; };
   const qLine = (r: Row) => { const q = qs[r.id]; if (!q) return null;
@@ -187,7 +187,7 @@ export function Hours({ me }: { me: Staff }) {
             <div><span>Ended</span><b>{t12(r.punches!.punch_out!)}</b></div>
             <div><span>Worked</span><b>{Math.floor(w)} h {Math.round((w % 1) * 60)} min</b></div>
             {travelOf(r) > 0 && <div><span>Travel time (paid)</span><b>+{fmtH(travelOf(r))} h</b></div>}
-            <div><span>Paid hours</span><b className="okc">{fmtH(hoursOf(r))} h{r.left_early ? ' · left early' : w < 4 ? ' · 4-hour minimum' : ''}</b></div>
+            <div><span>Paid hours</span><b className="okc">{fmtH(hoursOf(r))} h{r.left_early ? ' · left early' : w < 4 && (ch.get(r.id) ?? 4) >= 4 ? ' · 4-hour minimum' : ''}</b></div>
           </div>
           {!r.events.hours_submitted_at && <div className="hz-wait">⏳ Waiting for your manager to submit the team’s hours. They lock once submitted.</div>}
           {qLine(r)}
