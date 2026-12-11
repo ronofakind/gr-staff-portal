@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { setting, roundTo } from '../lib/settings';
+import { mtlOffsetHours, cleanHm } from '../lib/tz';
 
 export type AStaff = {
   id: string; full_name: string; nickname?: string | null; created_at?: string; sex?: 'm' | 'f' | null; email: string | null; phone: string | null; language: 'fr' | 'en';
@@ -55,10 +56,8 @@ export async function allStaff() {
 /** Event date + "HH:MM" in Montreal time → ISO timestamp. Shifts after midnight belong to the next day. */
 export function startIso(date: string, time: string | null) {
   const t = (time ?? '17:00').slice(0, 5);
-  const guess = new Date(`${date}T${t}:00Z`);
-  const tz = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', timeZoneName: 'shortOffset' })
-    .formatToParts(guess).find((p) => p.type === 'timeZoneName')!.value; // e.g. GMT-4
-  const off = Number(tz.replace('GMT', '') || 0);
+  const guess = new Date(`${date}T${cleanHm(t)}:00Z`);
+  const off = mtlOffsetHours(guess); // e.g. -4
   return new Date(guess.getTime() - off * 3600e3).toISOString();
 }
 

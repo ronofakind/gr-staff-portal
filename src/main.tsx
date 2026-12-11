@@ -3,6 +3,7 @@ import './lib/install';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
+import { Crash } from './components/Crash';
 import './styles.css';
 import './theme-dark.css';
 import './theme-terra.css';
@@ -20,5 +21,5 @@ if (!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><App /></React.StrictMode>
+  <React.StrictMode><Crash><App /></Crash></React.StrictMode>
 );

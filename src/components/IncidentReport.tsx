@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { QuarterTime } from './QuarterTime';
+import { mtlOffsetHours, cleanHm } from '../lib/tz';
 
 export const INCIDENT_KINDS: [string, string][] = [['injury', 'Injury'], ['damage', 'Breakage / damage'], ['guest', 'Guest complaint'], ['staff', 'Staff conduct'], ['client', 'Client issue'], ['other', 'Other']];
 export const kindLabel = (k: string) => INCIDENT_KINDS.find(([x]) => x === k)?.[1] ?? k;
@@ -29,9 +30,8 @@ export function IncidentSheet({ eventId, eventDate, team, onClose, onSent }: { e
         const up = await supabase.storage.from('incidents').upload(p, f, { contentType: f.type || 'image/jpeg' });
         if (up.error) throw up.error; paths.push(p);
       }
-      const guess = new Date(`${eventDate}T${when}:00Z`);
-      const tz = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', timeZoneName: 'shortOffset' }).formatToParts(guess).find((x) => x.type === 'timeZoneName')!.value;
-      const base = guess.getTime() - Number(tz.replace('GMT', '') || 0) * 3600e3;
+      const guess = new Date(`${eventDate}T${cleanHm(when)}:00Z`);
+      const base = guess.getTime() - mtlOffsetHours(guess) * 3600e3;
       const happened = new Date([base, base + 864e5].sort((x, y) => Math.abs(x - Date.now()) - Math.abs(y - Date.now()))[0]); // after midnight = next day
       const ins = await supabase.from('incidents').insert({ id, event_id: eventId, kind, involved_staff: who, involved_other: other, happened_at: happened.toISOString(),
         body: body.trim() || null, audio_path, audio_sec: null, photos: paths });

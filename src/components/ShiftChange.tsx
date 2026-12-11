@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, type ShiftRow } from '../lib/supabase';
 import { FixedSheet } from './SwipeSheet';
 import { TimeWheel, ampm15 } from './TimeWheel';
+import { mtlOffsetHours, cleanHm } from '../lib/tz';
 
 /* Push 28 · staff side of "changes after booking": Need a change? bubbles, Can't make it, My schedule changed,
    I'm running late, and the status cards (waiting / OK / keep / manager knows). All writes go through the 034 RPCs. */
@@ -23,9 +24,8 @@ export const dayWordOf = (d: string) => d === today() ? 'Today' : d === addDay(t
 const dateLabel = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).replace(/\./g, '');
 /** "HH:MM" (Montreal) on the shift's evening; times well before the booked start roll to after midnight. */
 export function atOn(date: string, hm: string, ref: string) {
-  const guess = new Date(`${date}T${hm}:00Z`);
-  const tz = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(guess).find((p) => p.type === 'timeZoneName')!.value;
-  let d = new Date(guess.getTime() - Number(tz.replace('GMT', '') || 0) * 3600e3);
+  const guess = new Date(`${date}T${cleanHm(hm)}:00Z`);
+  let d = new Date(guess.getTime() - mtlOffsetHours(guess) * 3600e3);
   if (d.getTime() < new Date(ref).getTime() - 6 * 3600e3) d = new Date(d.getTime() + 24 * 3600e3);
   return d.toISOString();
 }

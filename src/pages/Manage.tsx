@@ -12,6 +12,7 @@ import { time } from '../lib/format';
 import { Avatar, PhotoViewer } from '../components/Avatar';
 import { AnnounceComposer } from '../components/Announce';
 import { useInboxCount } from '../lib/messages';
+import { mtlOffsetHours, cleanHm } from '../lib/tz';
 
 /** push 36e · event screen entry to the manager's Messages (replaces the push-25e inline composer, which was switched off). */
 function MgrMessagesEntry({ eventId }: { eventId: string }) {
@@ -127,10 +128,8 @@ const L = {
 
 /** "HH:MM" on the event date (Montreal); times far before the planned start roll to the next day (after midnight). */
 function toIso(date: string, hm: string, ref: string) {
-  const guess = new Date(`${date}T${hm}:00Z`);
-  const tz = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', timeZoneName: 'shortOffset' })
-    .formatToParts(guess).find((p) => p.type === 'timeZoneName')!.value;
-  let d = new Date(guess.getTime() - Number(tz.replace('GMT', '') || 0) * 3600e3);
+  const guess = new Date(`${date}T${cleanHm(hm)}:00Z`);
+  let d = new Date(guess.getTime() - mtlOffsetHours(guess) * 3600e3);
   if (d.getTime() < new Date(ref).getTime() - 6 * 3600e3) d = new Date(d.getTime() + 24 * 3600e3);
   return d.toISOString();
 }
