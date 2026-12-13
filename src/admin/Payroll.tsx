@@ -80,7 +80,7 @@ export function Payroll() {
   const people: Person[] = useMemo(() => {
     const m = new Map<string, Person>();
     const get = (id: string, name: string) => { if (!m.has(id)) m.set(id, { id, name, shifts: [], mtg: [], lines: [], hours: 0, base: 0, total: 0, noRate: false, noEnd: 0, salary: isSal(id) }); return m.get(id)!; };
-    const ch = chainHours((evs ?? []).flatMap((e) => e.shifts.filter((s) => s.status !== 'declined' && !s.attendance).map((s) => ({ id: s.id, staff_id: s.staff_id, in: s.punches?.punch_in, out: s.punches?.punch_out, left: s.left_early })))); // Nov 15 · one minimum per back-to-back run
+    const ch = chainHours((evs ?? []).flatMap((e) => e.shifts.filter((s) => s.status !== 'declined' && !s.attendance).map((s) => ({ id: s.id, staff_id: s.staff_id, in: s.punches?.punch_in, out: s.punches?.punch_out, left: s.left_early })))); // Dec 9 · no 4 h minimum when 2+ shifts that night
     for (const e of evs ?? []) for (const s of e.shifts) {
       if (s.status === 'declined' || s.attendance || !s.punches?.punch_in) continue;
       const x = get(s.staff_id, s.staff?.full_name ?? '?');
