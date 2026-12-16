@@ -5489,6 +5489,8 @@ span.abtn.ds-newq { background: none; border: 0; padding: 0; }
 .pa-tr { height: 10px; border-radius: 99px; background: #EFE8DE; margin-top: 8px; overflow: hidden; } .pa-tr i { display: block; height: 100%; background: var(--green, #2E7D5B); border-radius: 99px; }
 .pa-bar.best .pa-tr i { background: #C8553D; }
 .pa-names { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.pa-grp + .pa-grp { margin-top: 10px; } .pa-gl { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.pa-grp.ok .pa-gl { color: #2E7D5B; } .pa-grp.no .pa-gl { color: #C8553D; } .pa-grp.w .pa-gl { color: #8a6414; }
 .pa-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .pa-tabs button { border: 0; border-radius: 999px; padding: 8px 14px; font: 600 13px Inter, system-ui, sans-serif; background: #fff; color: inherit; cursor: pointer; min-height: 36px; } .pa-tabs button.on { background: #1A1714; color: #F6F2EC; }
 .pa-tabs input { flex: 1 1 160px; height: 36px; border-radius: 999px; border: 0; padding: 0 14px; font-size: 16px; }

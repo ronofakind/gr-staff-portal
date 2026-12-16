@@ -48,7 +48,14 @@ export function Party() {
           <button key={d} type="button" className={'pa-bar' + (max > 0 && who.length === max ? ' best' : '')} onClick={() => setOpen(open === d ? null : d)} aria-expanded={open === d}>
             <div className="row"><b>{partyLabel(d, 'en')}</b><span>{who.length}</span></div>
             <div className="pa-tr"><i style={{ width: `${ans.length ? (who.length / ans.length) * 100 : 0}%` }} /></div>
-            {open === d && <div className="pa-names">{who.map((r) => r.full_name).join(' · ') || 'Nobody yet'}</div>}
+            {open === d && (() => {
+              const cant = ans.filter((r) => !(r.dates ?? []).includes(d));
+              const wait = rows.filter((r) => !r.answered_at);
+              const grp = (label: string, list: Row[], cls: string) => (
+                <div className={'pa-grp ' + cls}><div className="pa-gl">{label} · {list.length}</div><div>{list.map((r) => r.full_name).join(' · ') || 'Nobody'}</div></div>
+              );
+              return <div className="pa-names">{grp('Can make it', who, 'ok')}{grp('Can’t make it', cant, 'no')}{grp('No answer yet', wait, 'w')}</div>;
+            })()}
           </button>
         ))}
       </div>
