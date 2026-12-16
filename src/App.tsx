@@ -48,6 +48,8 @@ import { loadSettings, onSettings } from './lib/settings';
 import { Venues } from './admin/Venues';
 import { Settings } from './admin/Settings';
 import { Go } from './pages/Go';
+import { Party } from './pages/Party';
+import { Party as PartyAdmin } from './admin/Party';
 import { Messages as StaffMessages } from './pages/Messages';
 import { MgrSections } from './pages/MgrSections';
 import { MgrMessages } from './pages/MgrMessages';
@@ -107,6 +109,9 @@ export function App() {
   if (legal === '/delete-account') return <DeleteAccountPublic />; // Nov 9 · store rule: request deletion without the app
   // push 34b · personal invite link: its own screen, signed in or not (it signs them in at the end, then goes to '/')
   const go = /^\/go\/([A-Za-z0-9_-]{10,64})$/.exec(legal);
+  // Dec 16 · staff party poll: personal link, no login (migration 148)
+  const party = /^\/party\/([A-Za-z0-9_-]{10,64})$/.exec(legal);
+  if (party) return <Party token={party[1]} />;
   if (go) return <LangContext.Provider value={lang}>{session === undefined ? <div className="loading" /> : <Go token={go[1]} />}</LangContext.Provider>;
   if (session === undefined || (session && me === undefined) || (me && checkup === undefined)) return <div className="loading" />;
 
@@ -158,6 +163,7 @@ export function App() {
             <Route path="venues" element={<Venues />} />
             <Route path="settings" element={<Settings />} />
             <Route path="meetings" element={<Meetings />} />
+            <Route path="party" element={<PartyAdmin />} />
             <Route path="meeting/new" element={<MeetingForm />} />
             <Route path="meeting/:id" element={<MeetingAdmin />} />
             <Route path="meeting/:id/edit" element={<MeetingForm />} />
