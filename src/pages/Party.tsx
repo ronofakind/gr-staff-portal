@@ -6,12 +6,12 @@ type Lang = 'fr' | 'en';
 type Info = { name: string; lang: Lang; dates: string[] | null; no_date: boolean; answered_at: string | null };
 
 const T = {
-  en: { hi: (n: string) => `Hi ${n}!`, sub: 'Our staff party is on a Thursday in January. Tick every date you can make it. Pick as many as you like.',
-    no: 'I can’t make any of these', save: 'Send my answer', saving: 'Sending…', ok: 'Thanks, got it!', okp: 'Your answer:', none: 'None of these dates',
+  en: { hi: (n: string) => `Hi ${n}!`, sub: 'Our staff party is on a Thursday in January. Tick every date you can make it.', multi: 'You can pick more than one date.',
+    no: 'I can’t make it this time 😢', save: 'Send my answer', saving: 'Sending…', ok: 'Thanks, got it!', okp: 'Your answer:', none: 'I can’t make it this time 😢',
     chg: 'Change my answer', note: 'Only you have this link. Open it again any time to change your answer.',
     dead: 'This link doesn’t work', deadp: 'Ask Ronnie for your personal link.', err: 'Something went wrong. Try again in a minute.' },
-  fr: { hi: (n: string) => `Salut ${n}!`, sub: 'Notre party du personnel aura lieu un jeudi de janvier. Coche toutes les dates où tu es disponible.',
-    no: 'Aucune de ces dates', save: 'Envoyer ma réponse', saving: 'Envoi…', ok: 'Merci, c’est noté!', okp: 'Ta réponse :', none: 'Aucune de ces dates',
+  fr: { hi: (n: string) => `Salut ${n}!`, sub: 'Notre party du personnel aura lieu un jeudi de janvier. Coche toutes les dates où tu es disponible.', multi: 'Tu peux choisir plus d’une date.',
+    no: 'Je ne pourrai pas être là cette fois 😢', save: 'Envoyer ma réponse', saving: 'Envoi…', ok: 'Merci, c’est noté!', okp: 'Ta réponse :', none: 'Je ne pourrai pas être là cette fois 😢',
     chg: 'Modifier ma réponse', note: 'Ce lien est seulement pour toi. Rouvre-le quand tu veux pour changer ta réponse.',
     dead: 'Ce lien ne fonctionne pas', deadp: 'Demande ton lien personnel à Ronnie.', err: 'Oups, une erreur. Réessaie dans une minute.' },
 };
@@ -75,6 +75,7 @@ export function Party({ token }: { token: string }) {
       ) : <>
         <div className="serif pp-hi">{t.hi(info.name)}</div>
         <p className="pp-sub">{t.sub}</p>
+        <p className="pp-multi">✓ {t.multi}</p>
         {PARTY_DATES.map((d) => (
           <button key={d} type="button" className={'pp-d' + (pick.has(d) ? ' on' : '')} aria-pressed={pick.has(d)} onClick={() => toggle(d)}>
             <span className="pp-bx">{pick.has(d) ? '✓' : ''}</span><span><b>{partyLabel(d, lang)}</b><small>2027</small></span>
