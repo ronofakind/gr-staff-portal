@@ -1,5 +1,6 @@
 -- 148 · Staff party poll (Dec 16). Which Thursdays in January 2027 can each person make it?
 -- One private link per staff member: /party/<token>. No login: the token says who answers.
+-- The invite list decides who's in (inactive app accounts included).
 -- Opening the link again shows their answer and lets them change it (one answer per person, never two).
 -- Ronnie sees counts + names per date and copies each person's link on /admin/party.
 
@@ -27,7 +28,7 @@ language sql stable security definer set search_path = public as $$
     'name', coalesce(nullif(s.nickname, ''), split_part(s.full_name, ' ', 1)),
     'lang', s.language, 'dates', p.dates, 'no_date', p.no_date, 'answered_at', p.answered_at)
   from party_poll p join staff s on s.id = p.staff_id
-  where p.token = p_token and s.active;
+  where p.token = p_token;
 $$;
 
 -- Public: save (or replace) that person's answer. Only the poll's dates are kept.
@@ -40,7 +41,7 @@ begin
   if coalesce(p_no_date, false) then d := '{}'; end if;
   if cardinality(d) = 0 and not coalesce(p_no_date, false) then return false; end if;
   update party_poll p set dates = d, no_date = cardinality(d) = 0, answered_at = now()
-   where p.token = p_token and exists (select 1 from staff s where s.id = p.staff_id and s.active);
+   where p.token = p_token;
   return found;
 end $$;
 
@@ -53,8 +54,7 @@ begin
   if not public.is_admin() then raise exception 'admin only'; end if;
   return query
     select s.id, s.full_name, p.token, p.dates, p.no_date, p.answered_at
-      from party_poll p join staff s on s.id = p.staff_id
-     where s.active order by s.full_name;
+      from party_poll p join staff s on s.id = p.staff_id order by s.full_name;
 end $$;
 
 revoke all on function public.party_poll_get(text) from public;
@@ -232,6 +232,11 @@ insert into party_invite (name) values
 insert into public.party_poll (staff_id)
   select s.id from public.staff s join party_invite i on lower(trim(s.full_name)) = lower(trim(i.name))
   on conflict do nothing;
+-- Same people, spelled with accents / differently in the app (run Dec 16):
+insert into public.party_poll (staff_id) select id from public.staff
+  where full_name ilike any (array['Erika Fagnani','Sunny Todorova','%Noury%','%Therrien%','%Petit%Erskine%','%Aubry Moor%','%Zine Eddine Bouza%'])
+  on conflict do nothing;
+-- Not in the app on Dec 16: Mitchell Vineberg, Sean Van Frank.
 
 select 'RESULT 148 ok · party poll links: ' || (select count(*) from party_poll)
   || ' · not found in the app: ' || coalesce((select string_agg(i.name, ', ') from party_invite i
