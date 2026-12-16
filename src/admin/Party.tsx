@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { PARTY_DATES, partyDay, partyLabel, partyLink } from '../lib/party';
 
-type Row = { staff_id: string; full_name: string; token: string; dates: string[] | null; no_date: boolean; answered_at: string | null };
+type Row = { staff_id: string; full_name: string; token: string; dates: string[] | null; no_date: boolean; answered_at: string | null; tier?: string | null; ranking?: number | null };
 
 /** Dec 16 · /admin/party: staff party poll results + each person's private link (migration 148). */
 export function Party() {
@@ -10,6 +10,7 @@ export function Party() {
   const [err, setErr] = useState('');
   const [tab, setTab] = useState<'all' | 'yes' | 'no'>('all');
   const [q, setQ] = useState('');
+  const [tier, setTier] = useState<'all' | 'A' | 'B' | 'C' | 'none'>('all');
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState('');
 
@@ -32,7 +33,10 @@ export function Party() {
   const best = counts.filter((c) => max > 0 && c.who.length === max);
   const title = !ans.length ? 'No answers yet' : best.length === 1 ? `${partyLabel(best[0].d, 'en')} works for the most people` : `Tie: ${best.map((b) => 'Jan ' + partyDay(b.d)).join(' and ')}`;
   const ql = q.trim().toLowerCase();
-  const list = rows.filter((r) => (tab === 'all' || (tab === 'yes' ? r.answered_at : !r.answered_at)) && (!ql || r.full_name.toLowerCase().includes(ql)));
+  const inTier = (r: Row) => tier === 'all' || (tier === 'none' ? !r.tier : r.tier === tier);
+  const tierCount = (t: 'A' | 'B' | 'C' | 'none') => rows.filter((r) => (t === 'none' ? !r.tier : r.tier === t)).length;
+  const list = rows.filter((r) => inTier(r) && (tab === 'all' || (tab === 'yes' ? r.answered_at : !r.answered_at)) && (!ql || r.full_name.toLowerCase().includes(ql)))
+    .sort((a, b) => (tier === 'all' ? 0 : (a.ranking ?? 9999) - (b.ranking ?? 9999)) || a.full_name.localeCompare(b.full_name));
   const allLinks = list.map((r) => `${r.full_name}: ${partyLink(r.token)}`).join('\n');
 
   return (
@@ -53,6 +57,12 @@ export function Party() {
         ))}
       </div>
       <div className="pa-tabs">
+        <span className="pa-lbl">Wave</span>
+        {([['all', 'All tiers'], ['A', 'Tier A'], ['B', 'Tier B'], ['C', 'Tier C'], ['none', 'No tier']] as const).map(([k, l]) => (
+          <button key={k} type="button" className={tier === k ? 'on' : ''} onClick={() => setTier(k)}>{l}{k !== 'all' && <small> {tierCount(k)}</small>}</button>
+        ))}
+      </div>
+      <div className="pa-tabs">
         {([['all', 'Everyone'], ['yes', 'Answered'], ['no', 'Not yet']] as const).map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
         <button type="button" onClick={() => copy('all', allLinks)}>{copied === 'all' ? '✓ Copied' : `Copy ${list.length} links`}</button>
         <input type="search" placeholder="Find a name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a name" />
@@ -60,7 +70,7 @@ export function Party() {
       <div className="adm-card" style={{ padding: '2px 16px' }}>
         {list.map((r) => (
           <div key={r.staff_id} className="pa-p">
-            <span className="n">{r.full_name}<br /><span className="a">{!r.answered_at ? 'No answer yet' : r.no_date ? 'Can’t make any' : (r.dates ?? []).map((d) => 'Jan ' + partyDay(d)).join(', ')}</span></span>
+            <span className="n">{r.full_name}{r.tier && <span className="pa-tier">{r.tier}</span>}<br /><span className="a">{!r.answered_at ? 'No answer yet' : r.no_date ? 'Can’t make any' : (r.dates ?? []).map((d) => 'Jan ' + partyDay(d)).join(', ')}</span></span>
             {r.answered_at ? <span className="pa-tag">✓</span> : <span className="pa-tag w">waiting</span>}
             <button type="button" className="pa-cp" onClick={() => copy(r.staff_id, partyLink(r.token))}>{copied === r.staff_id ? '✓ Copied' : 'Copy link'}</button>
           </div>

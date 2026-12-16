@@ -5497,3 +5497,6 @@ span.abtn.ds-newq { background: none; border: 0; padding: 0; }
 .pa-cp { border: 0; border-radius: 10px; background: #F6F2EC; color: inherit; font: 600 12px Inter, system-ui, sans-serif; padding: 8px 10px; cursor: pointer; min-height: 36px; flex: none; }
 .pa-tag { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 8px; background: #E3F2EA; color: #2E7D5B; } .pa-tag.w { background: #FBF3E0; color: #8a6414; }
 .pp-multi { margin: -2px 0 4px; font-size: 14px; font-weight: 700; color: var(--green, #2E7D5B); }
+.pa-lbl { font-size: 12px; font-weight: 700; color: #7A7268; margin-right: 2px; }
+.pa-tabs button small { font-weight: 600; opacity: .6; }
+.pa-tier { margin-left: 6px; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #EFE8DE; color: #4A433C; vertical-align: 1px; }
